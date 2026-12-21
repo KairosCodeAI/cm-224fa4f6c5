@@ -63,6 +63,36 @@
   label.chk { display:inline-flex; gap:6px; align-items:center; font-size:14px; color:var(--sub); cursor:pointer; }
   label.chk input { accent-color:var(--accent); width:17px; height:17px; }
   .hide { display:none !important; }
+  #sound { display:contents; }
+  #mixBtn { display:none; }
+
+  /* ---- 핸드폰(좁거나 낮은 화면): 조작 줄을 작게, 소리·속도는 🎚 창으로, 악보를 크게 ---- */
+  body.compact #bar { padding:5px 6px 3px; gap:5px 5px; }
+  body.compact .btn { font-size:13px; padding:5px 8px; border-radius:8px; gap:3px; }
+  body.compact .btn.icon { width:34px; padding:5px 0; font-size:14px; }
+  body.compact .btn.play { width:40px; }
+  body.compact .k { font-size:0; }
+  body.compact .k::before { content:attr(data-s); font-size:11px; }
+  body.compact .btn .v { max-width:9.5em; overflow:hidden; text-overflow:ellipsis; }
+  body.compact label.chk { font-size:12px; gap:3px; }
+  body.compact .k[data-s="준비"]::before { font-size:12px; }
+  body.compact .grp { gap:5px; }
+  body.compact .sep { display:none; }
+  body.compact #mixBtn { display:inline-flex; }
+  body.compact #mixBtn.on { background:var(--chip); }
+  body.compact #sound { display:none; position:fixed; z-index:30; right:6px; top:46px; width:min(340px, calc(100vw - 12px));
+    max-height:calc(100vh - 56px); overflow:auto; background:#fff; border:1px solid #d6d3cb; border-radius:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.18); padding:8px; flex-direction:column; gap:6px; }
+  body.compact #sound.open { display:flex; }
+  body.compact #sound .mixer { flex-direction:column; align-items:stretch; gap:6px; }
+  body.compact #sound .vol { display:flex; padding:6px 10px; }
+  body.compact #sound .vol input[type=range] { flex:1; width:auto; }
+  body.compact .info { gap:6px; }
+  body.compact .info .m { font-size:13px; }
+  body.compact .info .t { font-size:11px; }
+  body.compact #hint { display:none; }
+  body.compact #count { font-size:80px; right:16px; top:4px; }
+  body.compact .tag { font-size:10px; padding:1px 5px; left:4px; }
 
   /* ---- 악보 영역(파란 상자) ---- */
   #stage { flex:1 1 auto; position:relative; overflow:hidden; background:#fff; }
@@ -70,6 +100,7 @@
   #strip.dragging { cursor:grabbing; }
   #pages { touch-action:pan-y; }
   #lane { position:absolute; left:0; top:0; will-change:transform; }
+  #vwrap { position:absolute; left:0; top:0; right:0; }
   .band { position:absolute; left:0; }
   .band img { position:absolute; top:0; height:100%; image-rendering:auto; pointer-events:none; }
   .tag { position:absolute; left:10px; font-size:12px; font-weight:700; color:#fff; background:rgba(40,40,45,.72);
@@ -90,15 +121,15 @@
 <body>
 <div id="bar">
   <div class="menuwrap">
-    <button class="btn" id="songBtn"><span class="k">노래</span><span class="v" id="songName"></span> ▾</button>
+    <button class="btn" id="songBtn"><span class="k" data-s="">노래</span><span class="v" id="songName"></span> ▾</button>
     <div class="menu" id="songMenu"></div>
   </div>
   <div class="menuwrap">
-    <button class="btn" id="practiceBtn"><span class="k">연습</span><span class="v" id="practiceName"></span> ▾</button>
+    <button class="btn" id="practiceBtn"><span class="k" data-s="">연습</span><span class="v" id="practiceName"></span> ▾</button>
     <div class="menu" id="practiceMenu"></div>
   </div>
   <div class="menuwrap">
-    <button class="btn" id="pageBtn"><span class="k">악보모드</span><span class="v" id="pageName">끄기</span> ▾</button>
+    <button class="btn" id="pageBtn"><span class="k" data-s="악보">악보모드</span><span class="v" id="pageName">끄기</span> ▾</button>
     <div class="menu" id="pageMenu">
       <div class="mi" data-pm="full">전체악보</div>
       <div class="mi" data-pm="sel">선택악보만</div>
@@ -115,17 +146,21 @@
     <span class="sep"></span>
     <button class="btn icon" id="rewBtn" title="처음으로">⏮</button>
     <button class="btn icon play" id="playBtn" title="재생 / 멈춤">▶</button>
-    <label class="chk" title="맨 처음에서 시작할 때만 울림"><input type="checkbox" id="countChk" checked>준비박</label>
-    <span class="vol" title="빠르기"><b>속도</b><input type="range" id="speed" min="50" max="150" step="5" value="100"><span id="speedLbl"></span></span>
+    <label class="chk" title="맨 처음에서 시작할 때만 울림"><input type="checkbox" id="countChk" checked><span class="k" data-s="준비">준비박</span></label>
+    <button class="btn icon" id="mixBtn" title="소리·속도">🎚</button>
   </span>
-  <div class="mixer" id="mixer"></div>
+  <!-- 소리·속도: 넓은 화면에서는 줄 안에 그대로, 핸드폰에서는 🎚 단추로 여는 창 -->
+  <div id="sound">
+    <span class="vol" id="speedVol" title="빠르기"><b>속도</b><input type="range" id="speed" min="50" max="150" step="5" value="100"><span id="speedLbl"></span></span>
+    <div class="mixer" id="mixer"></div>
+  </div>
   <div class="info" id="info"><span class="m" id="measure"></span><span class="t" id="time"></span></div>
 </div>
 
 <div id="stage">
   <div id="strip">
-    <div id="lane"></div>
-    <div id="glow"></div><div id="cursor"></div>
+    <div id="vwrap"><div id="lane"></div>
+    <div id="glow"></div><div id="cursor"></div></div>
     <div id="count" class="hide"></div>
     <div id="hint">악보를 끌면 앞뒤로 이동 · 누르면 그 자리로 · 스페이스: 재생/멈춤</div>
     <div id="prog"><i></i></div>
@@ -214,7 +249,16 @@ function applyGains() { if (!ctx) return; for (const p of D.parts) if (gains[p.i
 // ------------------------------------------------------------ 위쪽 메뉴
 function closeMenus(except) { document.querySelectorAll(".menu.open").forEach(m => { if (m !== except) m.classList.remove("open"); }); }
 function toggleMenu(btn, menu) { btn.addEventListener("click", e => { e.stopPropagation(); const o = !menu.classList.contains("open"); closeMenus(); if (o) { menu.classList.add("open"); if (menu.onopen) menu.onopen(); } }); }
-document.addEventListener("click", e => { if (!e.target.closest(".menu")) closeMenus(); });
+document.addEventListener("click", e => {
+  if (!e.target.closest(".menu")) closeMenus();
+  if (!e.target.closest("#sound") && !e.target.closest("#mixBtn")) { $("sound").classList.remove("open"); $("mixBtn").classList.remove("on"); }
+});
+// 핸드폰처럼 좁거나(세로) 낮은(가로) 화면이면 작은 배치. 화면을 돌리면 바로 바뀌고, 악보는 ResizeObserver 가 다시 배치.
+const compactMQ = matchMedia("(max-width: 760px), (max-height: 520px)");
+const applyCompact = () => document.body.classList.toggle("compact", compactMQ.matches);
+applyCompact(); compactMQ.addEventListener("change", applyCompact);
+$("mixBtn").addEventListener("click", e => { e.stopPropagation(); closeMenus(); $("sound").style.top = ($("bar").getBoundingClientRect().bottom + 4) + "px";
+  const o = $("sound").classList.toggle("open"); $("mixBtn").classList.toggle("on", o); });
 
 function buildSongMenu() {
   const m = $("songMenu"); m.innerHTML = "";
@@ -254,7 +298,7 @@ function updateBar() {
   $("practiceBtn").classList.toggle("on", !S.pageMode);
   $("pageCtl").classList.toggle("hide", !S.pageMode);
   $("playCtl").classList.toggle("hide", !!S.pageMode);
-  $("mixer").classList.toggle("hide", !!S.pageMode);
+  $("sound").classList.toggle("hide", !!S.pageMode); $("mixBtn").classList.toggle("hide", !!S.pageMode);
   $("info").classList.toggle("hide", !!S.pageMode);
   document.querySelectorAll("#pageMenu .mi").forEach(e => e.classList.toggle("sel", e.dataset.pm === S.pageMode));
   buildMixer(); updateSpeedLbl();
@@ -291,12 +335,16 @@ let scale = 1, cursorScreen = 300, bandTops = [];
 function showStrip() {
   $("pages").classList.add("hide"); $("strip").classList.remove("hide");
   const lane = $("lane"); lane.innerHTML = "";
-  [...$("strip").querySelectorAll(".tag")].forEach(e => e.remove());
+  [...$("vwrap").querySelectorAll(".tag")].forEach(e => e.remove());
   const ids = shownParts(), st = $("stage").getBoundingClientRect();
-  const gap = 10, padT = 18, padB = 24;
+  const small = document.body.classList.contains("compact");
+  const gap = small ? 4 : 10, padT = small ? 10 : 18, padB = small ? 14 : 24;
   const totH = ids.reduce((a, id) => a + D.strip.bands[id].h, 0);
-  scale = Math.min((st.height - padT - padB - gap * (ids.length - 1)) / totH, 1.0);
+  // 핸드폰에서는 악보가 너무 작아지지 않게 최소 크기를 두고, 다 안 들어가면 위아래로 밀어서 본다
+  const fit = (st.height - padT - padB - gap * (ids.length - 1)) / totH;
+  scale = Math.min(Math.max(fit, small ? 0.4 : 0), 1.0);
   const used = totH * scale + gap * (ids.length - 1);
+  vMax = Math.max(0, used + padT + padB - st.height); vY = Math.min(vY, vMax); setVY(vY);
   let y = Math.max(padT, (st.height - padB - used) / 2 + padT / 2);
   bandTops = [];
   for (const id of ids) {
@@ -307,7 +355,7 @@ function showStrip() {
       im.style.left = x * scale + "px"; im.style.width = w * scale + "px"; div.appendChild(im); x += w; }
     div.style.width = x * scale + "px"; lane.appendChild(div);
     const tag = document.createElement("div"); tag.className = "tag"; tag.textContent = partById(id).name;
-    tag.style.top = (y + Math.max(0, b.top * scale - 22)) + "px"; $("strip").appendChild(tag);
+    tag.style.top = (y + Math.max(0, b.top * scale - 22)) + "px"; $("vwrap").appendChild(tag);
     bandTops.push([y + b.top * scale, y + b.bot * scale]);
     y += h + gap;
   }
@@ -354,13 +402,22 @@ let bias = 0, biasT = 0;            // 손 뗀 뒤 부드러운 스크롤 위치
 function biasNow() { if (!biasT) return 0; const k = 1 - (performance.now() - biasT) / 350; if (k <= 0) { biasT = 0; return 0; } return bias * k * k; }
 $("strip").addEventListener("pointerdown", e => {
   if (e.target.closest("#prog") || !D || e.button > 0) return;
-  drag.on = true; drag.moved = false; drag.x0 = e.clientX; drag.pid = e.pointerId;
+  drag.on = true; drag.moved = false; drag.mode = ""; drag.x0 = e.clientX; drag.y0 = e.clientY; drag.vy0 = vY; drag.pid = e.pointerId;
 });
+// 위아래 밀기(파트가 화면에 다 안 들어갈 때만): 연주는 그대로 두고 보이는 파트만 바꾼다
+let vY = 0, vMax = 0;
+$("strip").addEventListener("wheel", e => { if (vMax > 0 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { setVY(vY + e.deltaY); e.preventDefault(); } }, { passive: false });
+function setVY(v) { vY = Math.max(0, Math.min(vMax, v)); $("vwrap").style.transform = vY ? `translateY(${-vY}px)` : ""; }
 $("strip").addEventListener("pointermove", e => {
   if (!drag.on || e.pointerId !== drag.pid) return;
-  const dx = e.clientX - drag.x0;
+  const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+  if (drag.mode === "y") { setVY(drag.vy0 - dy); return; }
   if (!drag.moved) {
+    if (vMax > 0 && Math.abs(dy) >= 8 && Math.abs(dy) > Math.abs(dx)) {
+      drag.mode = "y"; drag.justDragged = true; $("strip").setPointerCapture(e.pointerId); return;
+    }
     if (Math.abs(dx) < 8) return;
+    drag.mode = "x";
     drag.moved = true; drag.wasPlaying = S.playing;
     if (S.playing) stop();
     const t = S.pos;
@@ -578,7 +635,7 @@ loadSong("yg");
 <script>
 // ---- 아이패드 홈 화면 웹앱: 무음 스위치와 상관없이 소리 나게, 오프라인 저장 ----
 (() => {
-  const VERSION = "0.01.002";
+  const VERSION = "0.01.003";
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   const hint = document.getElementById("hint"), base = hint ? hint.textContent : "";
   const say = (m) => { if (hint) hint.textContent = base + " · 웹앱 " + VERSION + (m ? " · " + m : ""); };
