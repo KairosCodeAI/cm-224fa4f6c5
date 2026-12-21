@@ -1,5 +1,5 @@
 // 크리스마스만성 웹앱 – 저장해 둔 파일을 먼저 쓰고, 없으면 인터넷에서 받는다.
-const CACHE = "cm-0.01.004";
+const CACHE = "cm-0.01.005";
 self.addEventListener("install", (e) => {
   // 첫 화면 파일만 바로 저장(악보·음원은 페이지가 진행 표시와 함께 받는다)
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "index.html", "manifest.webmanifest", "offline-list.json"]).catch(() => {})));

@@ -42,14 +42,18 @@
   .menuwrap { position:relative; }
   .menu { position:absolute; top:calc(100% + 6px); left:0; min-width:220px; background:#fff; border:1px solid #d6d3cb;
     border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.12); padding:6px; display:none; z-index:20; }
-  .menu.open { display:block; }
+  .menu.open { display:block; overflow-y:auto; overscroll-behavior:contain; }
+  .mi.fold { justify-content:space-between; color:var(--ink); }
+  .mi.fold .cur { color:var(--accent); font-weight:700; margin-left:auto; }
+  .mi.fold .ar { display:inline-block; color:var(--sub); font-size:12px; transition:transform .15s; }
+  .mi.fold.open .ar { transform:rotate(90deg); }
   .mi { display:flex; align-items:center; gap:8px; padding:9px 12px; border-radius:8px; cursor:pointer; font-size:15px; white-space:nowrap; }
   .mi:hover { background:var(--chip); }
   .mi.sel { color:var(--accent); font-weight:700; }
   .mh { font-size:12px; color:var(--sub); padding:8px 12px 4px; }
   .mi.sub { padding-left:26px; }
   .mi input { width:18px; height:18px; accent-color:var(--accent); }
-  .menu .apply { margin:6px 8px 4px; width:calc(100% - 16px); justify-content:center; }
+  .menu .apply { margin:6px 8px 4px; width:calc(100% - 16px); justify-content:center; position:sticky; bottom:0; box-shadow:0 -6px 10px #fff; }
   .mixer { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
   .vol { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--sub); background:var(--chip); padding:4px 10px; border-radius:20px; }
   .vol b { color:var(--ink); font-weight:600; }
@@ -91,6 +95,8 @@
   body.compact .info .m { font-size:13px; }
   body.compact .info .t { font-size:11px; }
   body.compact #hint { display:none; }
+  body.compact .mi { padding:7px 10px; font-size:14px; }
+  body.compact .mh { padding:6px 10px 2px; }
   body.compact #count { font-size:80px; right:16px; top:4px; }
   body.compact .tag { font-size:10px; padding:1px 5px; left:4px; }
 
@@ -248,7 +254,9 @@ function applyGains() { if (!ctx) return; for (const p of D.parts) if (gains[p.i
 
 // ------------------------------------------------------------ 위쪽 메뉴
 function closeMenus(except) { document.querySelectorAll(".menu.open").forEach(m => { if (m !== except) m.classList.remove("open"); }); }
-function toggleMenu(btn, menu) { btn.addEventListener("click", e => { e.stopPropagation(); const o = !menu.classList.contains("open"); closeMenus(); if (o) { menu.classList.add("open"); if (menu.onopen) menu.onopen(); } }); }
+function toggleMenu(btn, menu) { btn.addEventListener("click", e => { e.stopPropagation(); const o = !menu.classList.contains("open"); closeMenus(); if (o) { menu.classList.add("open"); if (menu.onopen) menu.onopen(); fitMenu(menu); } }); }
+function fitMenu(menu) { menu.style.maxHeight = Math.max(160, innerHeight - menu.getBoundingClientRect().top - 8) + "px"; }
+addEventListener("resize", () => document.querySelectorAll(".menu.open").forEach(fitMenu));
 document.addEventListener("click", e => {
   if (!e.target.closest(".menu")) closeMenus();
   if (!e.target.closest("#sound") && !e.target.closest("#mixBtn")) { $("sound").classList.remove("open"); $("mixBtn").classList.remove("on"); }
@@ -270,8 +278,13 @@ function buildPracticeMenu() {
   const m = $("practiceMenu"); m.innerHTML = "";
   const h = t => { const e = document.createElement("div"); e.className = "mh"; e.textContent = t; m.appendChild(e); };
   const item = (txt, sel, fn, cls) => { const e = document.createElement("div"); e.className = "mi" + (cls ? " " + cls : "") + (sel ? " sel" : ""); e.textContent = txt; e.onclick = fn; m.appendChild(e); return e; };
-  h("솔로 — 파트 하나");
-  for (const p of D.parts) item(p.name, S.mode === "solo" && S.solo === p.id, () => { closeMenus(); setPractice("solo", p.id); }, "sub");
+  // 솔로: 한 줄로 접어 두고, 누르면 파트 목록이 펼쳐진다(핸드폰에서 메뉴가 화면을 넘지 않게)
+  const fold = document.createElement("div"); fold.className = "mi fold";
+  fold.innerHTML = '<span>솔로 — 파트 하나</span><span class="cur"></span><span class="ar">▶</span>';
+  if (S.mode === "solo") fold.querySelector(".cur").textContent = partById(S.solo).name;
+  m.appendChild(fold);
+  const solos = D.parts.map(p => { const e = item(p.name, S.mode === "solo" && S.solo === p.id, () => { closeMenus(); setPractice("solo", p.id); }, "sub"); e.style.display = "none"; return e; });
+  fold.onclick = e => { e.stopPropagation(); const o = fold.classList.toggle("open"); solos.forEach(x => x.style.display = o ? "" : "none"); };
   h("전체");
   item("전체 (모든 파트)", S.mode === "full", () => { closeMenus(); setPractice("full"); });
   h("파트선택 — 고른 파트만");
@@ -635,7 +648,7 @@ loadSong("yg");
 <script>
 // ---- 아이패드 홈 화면 웹앱: 무음 스위치와 상관없이 소리 나게, 오프라인 저장 ----
 (() => {
-  const VERSION = "0.01.004";
+  const VERSION = "0.01.005";
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   const hint = document.getElementById("hint"), base = hint ? hint.textContent : "";
   const say = (m) => { if (hint) hint.textContent = base + " · 웹앱 " + VERSION + (m ? " · " + m : ""); };
