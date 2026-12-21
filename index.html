@@ -635,7 +635,7 @@ loadSong("yg");
 <script>
 // ---- 아이패드 홈 화면 웹앱: 무음 스위치와 상관없이 소리 나게, 오프라인 저장 ----
 (() => {
-  const VERSION = "0.01.003";
+  const VERSION = "0.01.004";
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   const hint = document.getElementById("hint"), base = hint ? hint.textContent : "";
   const say = (m) => { if (hint) hint.textContent = base + " · 웹앱 " + VERSION + (m ? " · " + m : ""); };
