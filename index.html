@@ -578,7 +578,7 @@ loadSong("yg");
 <script>
 // ---- 아이패드 홈 화면 웹앱: 무음 스위치와 상관없이 소리 나게, 오프라인 저장 ----
 (() => {
-  const VERSION = "0.01.001";
+  const VERSION = "0.01.002";
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   const hint = document.getElementById("hint"), base = hint ? hint.textContent : "";
   const say = (m) => { if (hint) hint.textContent = base + " · 웹앱 " + VERSION + (m ? " · " + m : ""); };
@@ -593,7 +593,14 @@ loadSong("yg");
       let done = 0;
       const todo = [];
       for (const u of list.files) { if (await cache.match(u)) done++; else todo.push(u); }
-      if (!todo.length) { say("오프라인 준비됨"); return; }
+      // 새 판을 다 받았는데 지금 화면이 옛 판이면 한 번 새로 연다(연주 중이면 안내만)
+      const fresh = () => {
+        if (list.version === VERSION) { say("오프라인 준비됨"); return; }
+        if (window.S && S.playing) { say("새 판 " + list.version + " 받음 · 다시 열면 바뀜"); return; }
+        if (sessionStorage.getItem("cm-reloaded") === list.version) { say("오프라인 준비됨"); return; }
+        sessionStorage.setItem("cm-reloaded", list.version); location.reload();
+      };
+      if (!todo.length) { fresh(); return; }
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
       const step = async () => {
         while (todo.length) {
@@ -603,7 +610,7 @@ loadSong("yg");
         }
       };
       await Promise.all([step(), step(), step(), step()]);
-      say("오프라인 준비됨");
+      fresh();
     } catch (e) { say("오프라인 저장 못 함(인터넷 연결 확인)"); }
   })();
 })();
