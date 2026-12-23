@@ -177,10 +177,11 @@
 
 <script src="data/yg.js"></script>
 <script src="data/md.js"></script>
+<script src="data/yk.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const ORDER = ["yg", "md"];
+const ORDER = ["yg", "md", "yk"];
 const S = {
   song: null, mode: "full", solo: null, picked: [], pageMode: null, page: 0,
   vols: {}, rest: 0, rate: 1,
@@ -648,14 +649,14 @@ loadSong("yg");
 <script>
 // ---- 아이패드 홈 화면 웹앱: 무음 스위치와 상관없이 소리 나게, 오프라인 저장 ----
 (() => {
-  const VERSION = "0.01.005";
+  const VERSION = "0.01.006";
   try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   const hint = document.getElementById("hint"), base = hint ? hint.textContent : "";
   const say = (m) => { if (hint) hint.textContent = base + " · 웹앱 " + VERSION + (m ? " · " + m : ""); };
   say("");
   if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
   navigator.serviceWorker.register("sw.js").catch(() => {});
-  // 모든 악보·음원을 미리 받아 두면 인터넷 없이도 열린다(처음 한 번, 약 62MB)
+  // 모든 악보·음원을 미리 받아 두면 인터넷 없이도 열린다(처음 한 번, 약 89MB)
   (async () => {
     try {
       const list = await (await fetch("offline-list.json", { cache: "no-store" })).json();
